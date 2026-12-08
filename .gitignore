@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+# Jamais de données bancaires dans le dépôt
+*.csv
+!tests/fixtures/*.csv
+fourmi-sauvegarde-*.json

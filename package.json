@@ -1,0 +1,10 @@
+{
+  "name": "fourmi",
+  "private": true,
+  "type": "module",
+  "description": "Suivi de finances personnelles 100 % local (PWA, sans dépendance, sans build).",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 4173"
+  }
+}

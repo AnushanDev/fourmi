@@ -1,0 +1,23 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Fourmi//Rappel import hebdomadaire//FR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:rappel-import-hebdomadaire@fourmi.local
+DTSTAMP:20261206T000000Z
+DTSTART:20261209T090000
+DTEND:20261209T091500
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:🐜 Fourmi : importer mes transactions
+DESCRIPTION:1. E-banking UBS : compte → Transactions → Exporter (CSV).\
+ n2. Ouvrir Fourmi → bouton Importer → choisir le fichier.\nLes doublon
+ s sont ignorés automatiquement.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Importer mes transactions dans Fourmi
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

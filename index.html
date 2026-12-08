@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Fourmi</title>
+    <meta name="description" content="Suivi de finances personnelles 100 % local : revenus, dépenses, épargne, abonnements et gaspillage en un coup d’œil." />
+    <!-- Rien ne sort de l'appareil : la page ne peut charger ni contacter que sa propre origine. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Fourmi" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar"></header>
+      <main id="view"></main>
+      <nav id="tabbar" aria-label="Navigation principale"></nav>
+    </div>
+    <div id="sheet-root"></div>
+    <div id="toast-root" aria-live="polite"></div>
+    <div id="drop-overlay" aria-hidden="true"><div><b>Dépose ton fichier ici</b><span>CSV UBS ou sauvegarde Fourmi</span></div></div>
+    <!-- Pas d'attribut « hidden » : certains iOS refusent d'ouvrir le sélecteur d'un champ en display:none. -->
+    <input id="file-input" class="offscreen" type="file" tabindex="-1" aria-hidden="true" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain,.json,application/json" />
+    <noscript><p style="padding: 24px; font-family: system-ui">Fourmi a besoin de JavaScript pour fonctionner.</p></noscript>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
