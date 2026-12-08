@@ -8,11 +8,11 @@ On importe chaque semaine l'export CSV de l'e-banking UBS ; l'app répond en un 
 
 | Écran | Contenu |
 |---|---|
-| **Accueil** | Épargne du mois (projetée tant que le mois n'est pas fini), revenus, dépenses, solde du compte, « reste à dépenser » par jour, rythme de dépense comparé au mois habituel, répartition charges fixes / essentiel / envies, échéances à venir, constats du coach |
-| **Transactions** | Recherche, filtres par mois / catégorie / sens, détail complet de chaque écriture, changement de catégorie en deux touchers |
+| **Accueil** | Épargne du mois (projetée tant que le mois n'est pas fini), revenus, dépenses, solde du compte (chaque tuile ouvre son détail), « reste à dépenser » par jour, rythme de dépense comparé au mois habituel, répartition charges fixes / essentiel / envies, échéances à venir, placements et patrimoine estimé, constats du coach |
+| **Transactions** | Recherche, filtres par mois / catégorie / type (dépenses, revenus, placements), détail complet de chaque écriture, changement de catégorie en deux touchers |
 | **Importer** | Bouton central toujours visible, ou glisser-déposer du fichier n'importe où sur la page |
 | **Récurrents** | Abonnements, factures, loyer, salaire détectés automatiquement : montant, rythme, prochaine échéance, coût annuel, hausses de prix, marquage « à résilier » |
-| **Analyse** | Dépenses et revenus par mois, épargne mois par mois, comparaison d'un mois à l'autre, top des envies, évolution du solde, tous les constats classés par enjeu annuel |
+| **Analyse** | Dépenses et revenus par mois, épargne mois par mois, comparaison d'un mois à l'autre, top des envies, évolution du solde et des placements, tous les constats classés par enjeu annuel |
 | **Réglages** | Sauvegarde / restauration complète, rappel hebdomadaire, objectif d'épargne, catégories, règles apprises, thème, mode discret |
 
 ### Les idées derrière
@@ -22,6 +22,7 @@ On importe chaque semaine l'export CSV de l'e-banking UBS ; l'app répond en un 
 - **Le mois habituel.** Toutes les comparaisons se font avec la *médiane* des six derniers mois complets : un achat exceptionnel ne fausse pas la référence.
 - **Charges fixes / essentiel / envies.** Chaque catégorie a une nature, modifiable. Le gaspillage se cherche dans les envies ; c'est là que pointent les analyses.
 - **Reste à dépenser** (inspiré de YNAB, sans la saisie) : revenus attendus − objectif d'épargne − charges récurrentes du mois − dépenses courantes déjà faites, divisé par les jours restants.
+- **Placements à part.** Un virement vers un courtier, un 3e pilier ou un compte d'épargne n'est ni une dépense ni un revenu : l'argent change de poche. L'app cumule ces versements (nets des retraits) et affiche un patrimoine estimé = solde du compte + montants placés. Ce sont les montants versés : l'app ne lit que le relevé bancaire et ne connaît pas la performance des placements.
 - **Le coach** chiffre chaque constat en francs par an : opérateurs en double, hausses de prix, frais de carte à l'étranger, frais de compte, amendes, petits achats, pics de dépense du mois, grosses factures à venir…
 
 ## Choix techniques
@@ -31,7 +32,7 @@ On importe chaque semaine l'export CSV de l'e-banking UBS ; l'app répond en un 
 | Contrainte | Réponse |
 |---|---|
 | Local, sans serveur | Les données sont dans IndexedDB, sur l'appareil. L'hébergement ne sert que les fichiers de l'app. Une politique CSP (`connect-src 'self'`) interdit techniquement toute connexion vers l'extérieur. |
-| Léger et rapide | Environ 235 Ko de code (environ 80 Ko une fois compressé par l'hébergeur), aucun framework à télécharger. Un service worker sert l'app depuis le cache : lancement instantané, y compris hors ligne. |
+| Léger et rapide | Environ 245 Ko de code (environ 80 Ko une fois compressé par l'hébergeur), aucun framework à télécharger. Un service worker sert l'app depuis le cache : lancement instantané, y compris hors ligne. |
 | Simple à maintenir | Aucun `npm install`, aucune dépendance qui vieillit, aucun build à réparer dans trois ans. Le dépôt *est* le site. Mettre à jour = `git push`. |
 | Agréable sur mobile | Installable sur l'écran d'accueil, plein écran, mode sombre automatique, zones tactiles larges, feuilles modales, balayage entre les mois. |
 

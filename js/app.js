@@ -167,6 +167,9 @@ function onRoute() {
     window.scrollTo(0, 0);
     lastView = ui.view;
   }
+  // #/vue?focus=id : amène directement sur une carte précise de la vue.
+  const target = ui.focus ? document.getElementById(ui.focus) : null;
+  if (target) target.scrollIntoView({ block: 'start' });
 }
 window.addEventListener('hashchange', onRoute);
 

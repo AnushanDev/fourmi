@@ -5,7 +5,8 @@
 //   revenus   = somme des catégories « revenu »
 //   dépenses  = somme des catégories « dépense », remboursements déduits
 //   épargne   = revenus − dépenses (ce qui reste, placé ou non)
-//   placé     = virements vers des catégories « épargne & placements » (compris dans l'épargne)
+//   placé     = virements vers des catégories « épargne & placements » : ni un revenu ni une dépense,
+//               l'argent change seulement de poche (du compte vers les placements)
 //   les transferts internes ne comptent nulle part
 
 import { monthOf, dayOf, daysInMonth, monthRange, addDays } from './dates.js';
@@ -170,6 +171,58 @@ export function balanceInfo(txs) {
     series.push({ date: t.date, balance: t.balance });
   }
   return { current: sorted[0].balance, date: sorted[0].date, series: series.reverse() };
+}
+
+/**
+ * Placements : versements vers les catégories « épargne & placements », nets des retraits.
+ * Ce sont les montants versés, pas la valeur du jour : l'app ne connaît pas la performance.
+ * Par destination, le net ne descend pas sous zéro : un retrait supérieur aux versements
+ * (plus-value comprise) ne crée pas un placement négatif.
+ * `steps` donne le total placé à la fin de chaque jour où il a bougé, du plus ancien au plus récent.
+ */
+export function placements(txs, catOf) {
+  const list = txs.filter((t) => (catOf(t.c) || {}).kind === 'saving').sort(byRecency).reverse();
+  const dests = new Map();
+  const steps = [];
+  let total = 0;
+  for (const t of list) {
+    let d = dests.get(t.x.key);
+    if (!d) {
+      d = { key: t.x.key, name: t.x.name, cat: t.c, paid: 0, back: 0, net: 0, count: 0, first: t.date, last: t.date };
+      dests.set(t.x.key, d);
+    }
+    const before = d.net;
+    if (t.amount < 0) d.paid = round2(d.paid - t.amount);
+    else d.back = round2(d.back + t.amount);
+    d.net = Math.max(0, round2(d.net - t.amount));
+    d.count++;
+    d.last = t.date;
+    total = round2(total + d.net - before);
+    const prev = steps[steps.length - 1];
+    if (prev && prev.date === t.date) prev.total = total;
+    else steps.push({ date: t.date, total });
+  }
+  const all = [...dests.values()].sort((a, b) => b.net - a.net || (a.last < b.last ? 1 : -1));
+  return {
+    total,
+    paid: round2(all.reduce((a, d) => a + d.paid, 0)),
+    back: round2(all.reduce((a, d) => a + d.back, 0)),
+    count: list.length,
+    first: list.length ? list[0].date : '',
+    last: list.length ? list[list.length - 1].date : '',
+    dests: all,
+    steps,
+  };
+}
+
+/** Total placé à la fin du jour `date` (0 avant le premier versement). */
+export function placedAt(pl, date) {
+  let value = 0;
+  for (const s of pl.steps) {
+    if (s.date > date) break;
+    value = s.total;
+  }
+  return value;
 }
 
 /**

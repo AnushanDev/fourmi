@@ -292,36 +292,50 @@ export function netBars(w, { rows }) {
   </svg>`;
 }
 
-// ── Solde du compte dans le temps ──
+// ── Solde du compte dans le temps, et les placements par-dessus quand il y en a ──
 
 export function balanceChart(w, { series }) {
-  const H = 160;
-  const tks = ticks(Math.max(1, ...series.map((p) => p.balance)));
+  const H = 172;
+  const stacked = series.some((p) => p.placed > 0);
+  const total = (p) => p.balance + (p.placed || 0);
+  const tks = ticks(Math.max(1, ...series.map(total)));
   const max = tks[tks.length - 1];
-  const pad = { t: 12, r: 10, b: 22, l: gutter(tks) };
+  const last = series[series.length - 1];
+  // Avec deux courbes, chaque fin de courbe porte sa valeur : on leur réserve une marge à droite.
+  const labelW = stacked ? Math.max(num(total(last)).length, num(last.balance).length) * 7 + 10 : 0;
+  const pad = { t: 12, r: 10 + labelW, b: 22, l: gutter(tks) };
   const pw = w - pad.l - pad.r;
   const ph = H - pad.t - pad.b;
   const t0 = Date.parse(series[0].date);
   const t1 = Date.parse(series[series.length - 1].date);
   const x = (iso) => pad.l + (t1 === t0 ? 0.5 : (Date.parse(iso) - t0) / (t1 - t0)) * pw;
   const y = (v) => pad.t + ph - (Math.max(0, v) / max) * ph;
-  let d = '';
-  series.forEach((p, i) => {
-    // Courbe en escalier : le solde reste constant entre deux écritures.
-    d += i === 0 ? `M${f(x(p.date))} ${f(y(p.balance))}` : `H${f(x(p.date))}V${f(y(p.balance))}`;
-  });
-  const last = series[series.length - 1];
+  // Courbes en escalier : une valeur reste constante entre deux écritures.
+  const steps = (val) => series.map((p, i) => (i === 0 ? `M${f(x(p.date))} ${f(y(val(p)))}` : `H${f(x(p.date))}V${f(y(val(p)))}`)).join('');
+  const d = steps((p) => p.balance);
+  const dTotal = stacked ? steps(total) : '';
   const area = `${d}V${f(y(0))}H${f(x(series[0].date))}Z`;
-  // Une bande tactile par point, élargie jusqu'aux voisins.
+  // Bande des placements : le long du total à l'aller, le long du solde au retour.
+  let band = '';
+  if (stacked) {
+    band = dTotal;
+    for (let i = series.length - 2; i >= 0; i--) band += `V${f(y(series[i].balance))}H${f(x(series[i].date))}`;
+    band += 'Z';
+  }
+  // Une bande tactile par point, élargie jusqu'aux voisins. Les jours où les placements bougent sont toujours gardés.
   const step = Math.max(1, Math.ceil(series.length / 70));
-  const pts = series.filter((_, i) => i % step === 0 || i === series.length - 1);
+  const pts = series.filter((p, i) => i % step === 0 || i === series.length - 1 || (i > 0 && (p.placed || 0) !== (series[i - 1].placed || 0)));
   const bands = pts.map((p, i) => {
     const xa = i === 0 ? pad.l : (x(pts[i - 1].date) + x(p.date)) / 2;
     const xb = i === pts.length - 1 ? w - pad.r : (x(p.date) + x(pts[i + 1].date)) / 2;
+    const tip = stacked
+      ? [dateShort(p.date), `Compte\t${num(p.balance)}\tink`, `Placements\t${num(p.placed || 0)}\tplacements`, `Total\t${num(total(p))}`].join('\n')
+      : `${dateShort(p.date)}\nSolde\t${num(p.balance)}`;
     return html`<g class="band">
       <line class="cross" x1="${f(x(p.date))}" x2="${f(x(p.date))}" y1="${pad.t}" y2="${pad.t + ph}" />
+      ${stacked ? html`<circle class="dot dot-placed" cx="${f(x(p.date))}" cy="${f(y(total(p)))}" r="4" />` : ''}
       <circle class="dot dot-cur" cx="${f(x(p.date))}" cy="${f(y(p.balance))}" r="4" />
-      <rect class="hit" tabindex="-1" x="${f(xa)}" y="0" width="${f(Math.max(1, xb - xa))}" height="${H}" data-tip="${dateShort(p.date)}\nSolde\t${num(p.balance)}" />
+      <rect class="hit" tabindex="-1" x="${f(xa)}" y="0" width="${f(Math.max(1, xb - xa))}" height="${H}" data-tip="${tip}" />
     </g>`;
   });
   const months = [];
@@ -334,12 +348,25 @@ export function balanceChart(w, { series }) {
     }
   }
   const everyM = Math.max(1, Math.ceil(months.length / 6));
-  return html`<svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="Évolution du solde du compte">
+  // Libellés directs à droite de chaque fin de courbe, écartés l'un de l'autre s'ils se touchent.
+  const ex = x(last.date);
+  const yT = y(total(last));
+  const yB = y(last.balance);
+  const mid = (yT + yB) / 2;
+  const labels = stacked
+    ? html`<text class="lbl amt" x="${f(ex + 9)}" y="${f(Math.min(yT, mid - 7) + 4)}">${num(total(last))}</text>
+        <text class="lbl amt" x="${f(ex + 9)}" y="${f(Math.max(yB, mid + 7) + 4)}">${num(last.balance)}</text>`
+    : '';
+  return html`<svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="${stacked ? 'Évolution du solde du compte et des montants placés' : 'Évolution du solde du compte'}">
     ${grid(tks, y, pad.l, w - pad.r)}
     ${months.filter((_, i) => i % everyM === 0).map((m) => html`<text class="tick" x="${f(Math.max(pad.l, m.x))}" y="${H - 5}">${monthShort(m.ym)}</text>`)}
+    ${stacked ? html`<path class="area-placed" d="${band}" />` : ''}
     <path class="area" d="${area}" />
+    ${stacked ? html`<path class="line line-placed" d="${dTotal}" />` : ''}
     <path class="line line-cur" d="${d}" />
-    <circle class="end" cx="${f(x(last.date))}" cy="${f(y(last.balance))}" r="4.5" />
+    ${stacked ? html`<circle class="end end-placed" cx="${f(ex)}" cy="${f(yT)}" r="4.5" />` : ''}
+    <circle class="end" cx="${f(ex)}" cy="${f(yB)}" r="4.5" />
+    ${labels}
     ${bands}
   </svg>`;
 }

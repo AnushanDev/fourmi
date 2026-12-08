@@ -6,11 +6,11 @@ import { chart, paceChart, segBar, meter, legend } from './charts.js';
 import { ui, go } from './nav.js';
 import { pickFile, triExpress, infoSheet } from './flows.js';
 import { openSheet, closeSheet } from './sheet.js';
-import { state, derived, catOf, referenceFor, forecastNow, insightsFor, currentMonth, daysSinceImport, updateSettings } from '../store.js';
+import { state, derived, catOf, referenceFor, forecastNow, insightsFor, placementsAt, currentMonth, daysSinceImport, updateSettings } from '../store.js';
 import { cumulative, categoryRows } from '../core/stats.js';
 import { NATURES } from '../core/categories.js';
-import { monthLabel, monthName, dayOf, daysInMonth, dateShort, dateNum, addMonths } from '../core/dates.js';
-import { pct, plural } from '../core/fmt.js';
+import { monthLabel, monthName, dayOf, daysInMonth, dateShort, dateFull, dateNum, addMonths } from '../core/dates.js';
+import { num, pct, plural } from '../core/fmt.js';
 import { sum } from '../core/text.js';
 
 const VISIBLE_CATS = 6;
@@ -100,7 +100,7 @@ function banners() {
 }
 
 /** Solde du compte à la fin du mois affiché. */
-function balanceAt(ym) {
+export function balanceAt(ym) {
   const end = ym + '-31';
   let found = null;
   for (const p of derived.balance.series) {
@@ -141,23 +141,41 @@ export function render() {
     ${projected ? html`<div class="hero-note">À ce jour : ${money(M.income)} reçus, ${money(M.expense)} dépensés.</div>` : ''}
   </section>`;
 
+  // Chaque tuile ouvre son détail : les écritures qui composent le chiffre, ou la courbe du solde.
+  const pl = placementsAt(ym);
+  const go1 = icon('right', 13);
   const tiles = html`<section class="tiles">
-    <div class="tile">
-      <span class="tile-label">Revenus</span>
+    <button class="tile" data-act="open-kind" data-kind="revenus" aria-label="Revenus de ${name} : voir les transactions">
+      <span class="tile-label">Revenus${go1}</span>
       <span class="tile-value">${money(M.income)}</span>
       <span class="tile-sub">${live && fc && fc.upcomingIn > 0 ? html`+${money(fc.upcomingIn)} à venir` : ref ? delta(M.income - ref.income, { goodWhenUp: true, base: ref.income }) : 'CHF'}</span>
-    </div>
-    <div class="tile">
-      <span class="tile-label">Dépenses</span>
+    </button>
+    <button class="tile" data-act="open-kind" data-kind="depenses" aria-label="Dépenses de ${name} : voir les transactions">
+      <span class="tile-label">Dépenses${go1}</span>
       <span class="tile-value">${money(M.expense)}</span>
       <span class="tile-sub">${live ? `au ${dateShort(stats.horizon)}` : ref ? delta(M.expense - ref.expense, { base: ref.expense }) : 'CHF'}</span>
-    </div>
-    <div class="tile">
-      <span class="tile-label">Solde</span>
+    </button>
+    <button class="tile" data-act="open-balance" aria-label="Solde du compte : voir son évolution">
+      <span class="tile-label">Solde${go1}</span>
       <span class="tile-value">${bal ? money(bal.balance) : '–'}</span>
-      <span class="tile-sub">${bal ? `au ${dateNum(bal.date).slice(0, 5)}` : 'inconnu'}</span>
-    </div>
+      <span class="tile-sub">${pl.total > 0 ? html`${pl.total >= 100000 ? html`<span class="amt">${num(Math.round(pl.total / 1000))}k</span>` : money(pl.total)} placés` : bal ? `au ${dateNum(bal.date).slice(0, 5)}` : 'inconnu'}</span>
+    </button>
   </section>`;
+
+  // ── Placement (ou retrait) du mois : explique un solde qui bouge sans dépense ni revenu ──
+  let moved = '';
+  if (M.saving) {
+    const names = [...new Set(M.txs.filter((t) => (catOf(t.c) || {}).kind === 'saving').map((t) => t.x.name))];
+    const where = names.slice(0, 2).join(', ') + (names.length > 2 ? '…' : '');
+    moved = html`<button class="banner" data-act="open-kind" data-kind="placements">
+      <span class="emo-s">📈</span>
+      <span class="grow">
+        <b>${money(Math.abs(M.saving), { unit: true })} ${M.saving > 0 ? 'placés' : 'retirés de tes placements'} en ${name}</b>
+        <span>${where} · ${M.saving > 0 ? 'compté à part, pas dans tes dépenses' : 'compté à part, pas dans tes revenus'}</span>
+      </span>
+      ${icon('right', 18)}
+    </button>`;
+  }
 
   // ── Budget du mois en cours ──
   let budget = '';
@@ -267,6 +285,58 @@ export function render() {
     </section>`;
   }
 
+  // ── Placements : ce qui a quitté le compte sans être dépensé, à la fin du mois affiché ──
+  let placed = '';
+  if (pl.total > 0) {
+    const active = pl.dests.filter((d) => d.net > 0);
+    const total = (bal ? bal.balance : 0) + pl.total;
+    const parts = [
+      { key: 'ink', label: 'Sur le compte', value: Math.max(0, bal ? bal.balance : 0) },
+      { key: 'placements', label: 'Placés', value: pl.total },
+    ];
+    const whole = sum(parts, (p) => p.value) || 1;
+    const times = (d) => (d.count === 1 ? `un versement, le ${dateShort(d.first)}` : `${plural(d.count, 'mouvement')} · dernier le ${dateShort(d.last)}`);
+    placed = html`<section class="card">
+      <div class="card-head">
+        <h2>Placements</h2>
+        <button class="info-btn" data-act="info-placements" aria-label="Comment c’est calculé">${icon('info', 16)}</button>
+      </div>
+      <div class="big-row">
+        <span class="big">${money(pl.total)}<span class="unit"> CHF</span></span>
+        <span class="muted">${active.length === 1 ? 'placés' : `placés, à ${active.length} endroits`}</span>
+      </div>
+      ${active.length === 1
+        ? html`<p class="card-lead">Chez ${active[0].name} : ${active[0].count === 1 ? `un versement, le ${dateFull(active[0].first)}.` : `${plural(active[0].count, 'mouvement')} depuis le ${dateFull(active[0].first)}, le dernier le ${dateShort(active[0].last)}.`}</p>`
+        : html`<div class="rows tight">
+            ${active.map(
+              (d) => html`<button class="row" data-act="open-placement" data-q="${d.name}">
+                <span class="emo">${(catOf(d.cat) || {}).emoji || '📈'}</span>
+                <span class="grow">
+                  <span class="row-top"><span class="name">${d.name}</span><b>${money(d.net)}</b></span>
+                  <span class="row-sub"><span>${times(d)}</span></span>
+                </span>
+              </button>`
+            )}
+          </div>`}
+      ${bal
+        ? html`<div class="split-head"><span>Patrimoine estimé${live ? '' : ` à fin ${name}`}</span><b>${money(total, { unit: true })}</b></div>
+            ${segBar(parts)}
+            <div class="nat-list last">
+              ${parts.map(
+                (p) => html`<div class="nat">
+                  <i class="key-box bg-${p.key}"></i>
+                  <span class="grow">${p.label}</span>
+                  <span class="muted">${pct(p.value / whole)}</span>
+                  <b>${money(p.value)}</b>
+                </div>`
+              )}
+            </div>`
+        : ''}
+      <p class="foot">Montants versés, sans la hausse ou la baisse de tes placements depuis.</p>
+      <button class="link" data-act="open-placements">Voir les versements</button>
+    </section>`;
+  }
+
   // ── Coach ──
   const all = insightsFor(ym);
   const top = [...all.filter((i) => i.scope === 'mois').slice(0, 2), ...all.filter((i) => i.scope !== 'mois')].slice(0, 4);
@@ -278,7 +348,7 @@ export function render() {
       </section>`
     : '';
 
-  return html`${banners()}${hero}${tiles}${budget}${pace}${where}${coming}${coach}
+  return html`${banners()}${hero}${tiles}${moved}${budget}${pace}${where}${coming}${placed}${coach}
     <p class="foot center">Données jusqu’au ${dateNum(stats.horizon)} · ${plural(state.txs.length, 'transaction')}</p>`;
 }
 
@@ -337,6 +407,10 @@ export const actions = {
   'month-now': () => ((ui.month = ''), (ui.showAllCats = false), 'render'),
   'toggle-cats': () => ((ui.showAllCats = !ui.showAllCats), 'render'),
   'open-cat': (el) => go('transactions', { cat: el.dataset.cat, month: selectedMonth() }),
+  'open-kind': (el) => go('transactions', { month: selectedMonth(), kind: el.dataset.kind }),
+  'open-balance': () => go('analyse', { focus: 'solde' }),
+  'open-placements': () => go('transactions', { kind: 'placements' }),
+  'open-placement': (el) => go('transactions', { kind: 'placements', q: el.dataset.q }),
   'all-insights': () => go('analyse'),
   insight: (el) => {
     if (!el.dataset.view) return;
@@ -348,6 +422,13 @@ export const actions = {
       'Revenus attendus = ce que tu as déjà reçu + tes revenus réguliers pas encore arrivés (ton salaire, par exemple).',
       'Dépenses projetées = ce que tu as déjà dépensé + tes charges récurrentes encore à venir ce mois + ce que tu dépenses d’habitude (hors charges récurrentes) entre aujourd’hui et la fin du mois.',
       'C’est une estimation basée sur tes 6 derniers mois complets. Elle se précise à chaque import.',
+    ]),
+  'info-placements': () =>
+    infoSheet('Placements', [
+      'Un virement vers un courtier, un 3e pilier ou un compte d’épargne n’est ni une dépense ni un revenu : l’argent change seulement de poche. L’app le range dans « Épargne & placements » et le compte à part.',
+      'Montant placé = tes versements, moins ce que tu as retiré. C’est ce que tu as mis, pas ce que ça vaut aujourd’hui : l’app ne lit que ton relevé bancaire et ne connaît pas la performance de tes placements.',
+      'Patrimoine estimé = solde du compte + montant placé. Il ne comprend ni tes autres comptes ni ce que l’app ne voit pas passer.',
+      'Un virement mal rangé ? Ouvre la transaction et choisis la catégorie « Épargne & placements » : il rejoint cette carte.',
     ]),
   'info-budget': () =>
     infoSheet('Reste à dépenser', [

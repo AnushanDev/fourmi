@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStats, reference, cumulative, categoryRows, topMerchants, balanceInfo, forecast, byRecency } from '../js/core/stats.js';
+import { buildStats, reference, cumulative, categoryRows, topMerchants, balanceInfo, forecast, byRecency, placements, placedAt } from '../js/core/stats.js';
 import { detectRecurring } from '../js/core/recurring.js';
 import { buildInsights } from '../js/core/insights.js';
 import { prepare, catOf, card, twint, bill, salary, monthly, byDate } from './helpers.js';
@@ -31,6 +31,55 @@ test('revenus, dépenses, épargne et placements d’un mois ; les remboursement
   assert.deepEqual(M.byNature, { fixe: 1500, essentiel: 80, envies: 150, inconnu: 0 });
   assert.equal(stats.horizon, '2026-03-27');
   assert.equal(M.partial, true, 'le mois de la dernière écriture est en cours');
+});
+
+test('placements : versements cumulés par destination, nets des retraits, hors dépenses', () => {
+  const back = (date, amount) => ({ date, amount, d1: 'Interactive Brokers LLC;One Plaza; US', d2: 'Crédit' });
+  const viac = (date, amount) => ({ date, amount, d1: 'VIAC Fondation de placement;Rue Exemple 3; 4000 Bâle; CH', d2: 'Ordre permanent' });
+  const txs = prepare(
+    byDate([
+      salary('2026-01-25', 6000),
+      IB('2026-02-10', -5000),
+      viac('2026-02-10', -500),
+      card('2026-02-12', -80, 'Migros MM Exemple'),
+      IB('2026-04-03', -2000),
+      back('2026-06-15', 1500),
+      viac('2026-07-01', -500),
+      back('2026-09-20', 9000),
+    ])
+  );
+  const pl = placements(txs, catOf);
+  assert.equal(pl.count, 6, 'la dépense et le salaire ne sont pas des placements');
+  assert.equal(pl.paid, 8000);
+  assert.equal(pl.back, 10500);
+  assert.equal(pl.total, 1000, 'le courtier est soldé, il reste les 1000 du 3e pilier');
+  assert.equal(pl.first, '2026-02-10');
+  assert.equal(pl.last, '2026-09-20');
+  assert.deepEqual(
+    pl.dests.map((d) => [d.name, d.net, d.count, d.last]),
+    [
+      ['VIAC Fondation de placement', 1000, 2, '2026-07-01'],
+      ['Interactive Brokers LLC', 0, 4, '2026-09-20'],
+    ]
+  );
+  assert.deepEqual(pl.steps, [
+    { date: '2026-02-10', total: 5500 },
+    { date: '2026-04-03', total: 7500 },
+    { date: '2026-06-15', total: 6000 },
+    { date: '2026-07-01', total: 6500 },
+    { date: '2026-09-20', total: 1000 },
+  ]);
+  assert.equal(placedAt(pl, '2026-02-09'), 0);
+  assert.equal(placedAt(pl, '2026-02-28'), 5500);
+  assert.equal(placedAt(pl, '2026-06-30'), 6000);
+  assert.equal(placedAt(pl, '2026-12-31'), 1000);
+
+  const stats = buildStats(txs, catOf);
+  assert.equal(stats.byMonth.get('2026-02').expense, 80, 'un versement n’est pas une dépense');
+  assert.equal(stats.byMonth.get('2026-02').saving, 5500);
+  assert.equal(stats.byMonth.get('2026-06').saving, -1500, 'un retrait diminue le montant placé du mois');
+  assert.equal(stats.byMonth.get('2026-09').income, 0, 'un retrait n’est pas un revenu');
+  assert.deepEqual(placements([], catOf), { total: 0, paid: 0, back: 0, count: 0, first: '', last: '', dests: [], steps: [] });
 });
 
 test('mois continus même sans écriture, cumul journalier', () => {

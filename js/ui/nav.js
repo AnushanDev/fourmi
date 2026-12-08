@@ -10,6 +10,7 @@ export const ui = {
   range: 12, // mois couverts par l'écran Analyse (0 = tout)
   table: false, // tableau à la place des graphiques
   showEnded: false,
+  focus: '', // identifiant d'une carte à amener à l'écran après navigation (#/vue?focus=id)
 };
 
 export function go(view, params = {}) {
@@ -24,6 +25,8 @@ export function readHash() {
   const [path, qs = ''] = location.hash.replace(/^#\/?/, '').split('?');
   ui.view = VIEWS.includes(path) ? path : 'accueil';
   const p = new URLSearchParams(qs);
+  const focus = p.get('focus') || '';
+  ui.focus = /^[a-z-]{1,30}$/.test(focus) ? focus : '';
   if (ui.view === 'transactions') {
     ui.tx = {
       q: p.get('q') || '',

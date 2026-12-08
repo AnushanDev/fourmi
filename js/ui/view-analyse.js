@@ -4,9 +4,9 @@ import { html, money } from './dom.js';
 import { icon } from './icons.js';
 import { chart, monthBars, netBars, balanceChart, legend } from './charts.js';
 import { ui, go } from './nav.js';
-import { insightCard, delta, selectedMonth } from './view-accueil.js';
+import { insightCard, delta, selectedMonth, balanceAt } from './view-accueil.js';
 import { state, derived, catOf, insightsFor } from '../store.js';
-import { topMerchants, categoryRows } from '../core/stats.js';
+import { topMerchants, categoryRows, placedAt } from '../core/stats.js';
 import { monthLabel, monthName, monthShort } from '../core/dates.js';
 import { pct, plural } from '../core/fmt.js';
 import { sum, median } from '../core/text.js';
@@ -33,7 +33,6 @@ export function render() {
   const net = income - expense;
   const n = base.length;
   const wants = sum(base, (M) => M.byNature.envies);
-  const placed = sum(base, (M) => M.saving);
 
   const filters = html`<div class="segmented" role="group" aria-label="Période analysée">
     ${RANGES.map((r) => html`<button class="${ui.range === r.n ? 'on' : ''}" data-act="range" data-n="${r.n}">${r.label}</button>`)}
@@ -43,7 +42,7 @@ export function render() {
     <div class="tile"><span class="tile-label">Revenus / mois</span><span class="tile-value">${money(income / n)}</span><span class="tile-sub">moyenne</span></div>
     <div class="tile"><span class="tile-label">Dépenses / mois</span><span class="tile-value">${money(expense / n)}</span><span class="tile-sub">moyenne</span></div>
     <div class="tile"><span class="tile-label">Épargne / mois</span><span class="tile-value ${net >= 0 ? 'good' : 'bad'}">${money(net / n, { sign: true })}</span><span class="tile-sub">${net >= 0 ? '▲ épargne' : '▼ déficit'}</span></div>
-    <div class="tile"><span class="tile-label">Taux d’épargne</span><span class="tile-value">${income > 0 ? pct(net / income) : '–'}</span><span class="tile-sub">${placed > 0 ? html`dont ${money(placed)} placés` : 'des revenus'}</span></div>
+    <div class="tile"><span class="tile-label">Taux d’épargne</span><span class="tile-value">${income > 0 ? pct(net / income) : '–'}</span><span class="tile-sub">des revenus</span></div>
   </section>`;
 
   const tableBtn = html`<button class="icon-btn ${ui.table ? 'on' : ''}" data-act="table" aria-pressed="${ui.table}" aria-label="Afficher en tableau">${icon('table', 20)}</button>`;
@@ -150,14 +149,45 @@ export function render() {
     </div>
   </section>`;
 
-  const bal = derived.balance.series.filter((p) => !months.length || p.date >= months[0] + '-01');
-  const balanceCard =
-    bal.length > 2 && !ui.table
-      ? html`<section class="card">
-          <div class="card-head"><h2>Solde du compte</h2><b>${money(derived.balance.current, { dec: 2, unit: true })}</b></div>
-          ${chart((w) => balanceChart(w, { series: bal }), 160)}
-        </section>`
-      : '';
+  // ── Solde du compte, et les placements par-dessus : un versement fait baisser le solde, pas le total ──
+  const pl = derived.placements;
+  const bal = derived.balance.series.filter((p) => !months.length || p.date >= months[0] + '-01').map((p) => ({ ...p, placed: placedAt(pl, p.date) }));
+  const stacked = bal.some((p) => p.placed > 0);
+  let balanceCard = '';
+  if (bal.length > 2) {
+    const now = bal[bal.length - 1];
+    const monthEnds = months
+      .map((m) => ({ ym: m, point: balanceAt(m), placed: placedAt(pl, m + '-31') }))
+      .filter((r) => r.point);
+    const balTable = html`<div class="table-wrap">
+      <table>
+        <thead><tr><th>Fin de mois</th><th>Compte</th>${stacked ? html`<th>Placés</th><th>Total</th>` : ''}</tr></thead>
+        <tbody>
+          ${monthEnds.map(
+            (r) => html`<tr>
+              <th>${monthShort(r.ym)} ${r.ym.slice(2, 4)}</th>
+              <td>${money(r.point.balance)}</td>
+              ${stacked ? html`<td>${money(r.placed)}</td><td>${money(r.point.balance + r.placed)}</td>` : ''}
+            </tr>`
+          )}
+        </tbody>
+      </table>
+    </div>`;
+    balanceCard = html`<section class="card" id="solde">
+      <div class="card-head">
+        <h2>${stacked ? 'Compte et placements' : 'Solde du compte'}</h2>
+        <b>${money(now.balance + now.placed, { dec: stacked ? 0 : 2, unit: true })}</b>
+      </div>
+      ${stacked
+        ? html`<p class="card-lead">${money(now.balance, { unit: true })} sur le compte et ${money(now.placed)} placés. Quand tu places de l’argent, le solde baisse mais le total ne bouge pas.</p>`
+        : ''}
+      ${ui.table
+        ? balTable
+        : html`${stacked ? legend([{ key: 'ink', label: 'Compte', line: true }, { key: 'placements', label: 'Compte + placements', line: true }]) : ''}
+            ${chart((w) => balanceChart(w, { series: bal }), 172)}`}
+      ${stacked ? html`<p class="foot">Placements comptés au montant versé, sans leur hausse ou leur baisse depuis.</p>` : ''}
+    </section>`;
+  }
 
   const insights = insightsFor(chosen);
   const coach = insights.length

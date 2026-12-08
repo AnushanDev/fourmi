@@ -24,6 +24,17 @@ const SPECIAL = {
   },
 };
 
+// Type d'écriture, d'après la catégorie : exactement les définitions des totaux de l'accueil.
+// « Dépenses » contient donc aussi les remboursements (en positif), qui viennent en déduction.
+const KINDS = [
+  { id: 'depenses', label: 'Dépenses', kind: 'expense' },
+  { id: 'revenus', label: 'Revenus', kind: 'income' },
+  { id: 'placements', label: 'Placements', kind: 'saving' },
+  { id: 'transferts', label: 'Transferts', kind: 'transfer' },
+];
+const KIND_OF = Object.fromEntries(KINDS.map((k) => [k.id, k.kind]));
+const kindOf = (t) => (catOf(t.c) || {}).kind || 'expense';
+
 const haystack = (t) => {
   if (!t._h) t._h = norm([t.x.name, t.d1, t.x.memo, t.x.place, (catOf(t.c) || {}).name, Math.abs(t.amount).toFixed(2)].join(' '));
   return t._h;
@@ -36,8 +47,7 @@ function filtered() {
   return state.txs.filter((t) => {
     if (f.month && !t.date.startsWith(f.month)) return false;
     if (f.cat && t.c !== f.cat) return false;
-    if (f.kind === 'depenses' && !(t.amount < 0)) return false;
-    if (f.kind === 'revenus' && !(t.amount > 0)) return false;
+    if (KIND_OF[f.kind] && kindOf(t) !== KIND_OF[f.kind]) return false;
     if (special && !special.test(t)) return false;
     if (words.length) {
       const h = haystack(t);
@@ -89,6 +99,8 @@ export function render() {
   const f = ui.tx;
   const months = [...derived.stats.months].reverse();
   const cats = derived.cats.filter((c) => state.txs.some((t) => t.c === c.id));
+  const present = new Set(cats.map((c) => c.kind));
+  const kinds = KINDS.filter((k) => k.kind === 'expense' || k.kind === 'income' || present.has(k.kind) || k.id === f.kind);
   return html`<div class="filters">
       <label class="search">
         ${icon('search', 18)}
@@ -103,11 +115,10 @@ export function render() {
           <option value="">Catégorie</option>
           ${cats.map((c) => html`<option value="${c.id}" ${c.id === f.cat ? html`selected` : ''}>${c.emoji} ${c.name}</option>`)}
         </select>
-        <select data-change="tx-kind" aria-label="Sens" class="${f.kind ? 'on' : ''}">
-          <option value="">Sens</option>
-          <option value="depenses" ${f.kind === 'depenses' ? html`selected` : ''}>Sorties</option>
-          <option value="revenus" ${f.kind === 'revenus' ? html`selected` : ''}>Entrées</option>
-        </select>
+      </div>
+      <div class="segmented fit" role="group" aria-label="Type d’écriture">
+        <button class="${KIND_OF[f.kind] ? '' : 'on'}" data-act="tx-kind" data-kind="" aria-pressed="${!KIND_OF[f.kind]}">Tout</button>
+        ${kinds.map((k) => html`<button class="${k.id === f.kind ? 'on' : ''}" data-act="tx-kind" data-kind="${k.id}" aria-pressed="${k.id === f.kind}">${k.label}</button>`)}
       </div>
       ${SPECIAL[f.special] ? html`<button class="chip on" data-act="tx-special-off">${SPECIAL[f.special].label} ${icon('close', 14)}</button>` : ''}
       ${f.cat === UNSORTED && derived.unsorted.length ? html`<button class="btn primary wide" data-act="tri">Classer ces marchands en une fois</button>` : ''}
@@ -136,7 +147,7 @@ export const actions = {
   },
   'tx-month': (el) => (setFilter({ month: el.value }), 'render'),
   'tx-cat': (el) => (setFilter({ cat: el.value }), 'render'),
-  'tx-kind': (el) => (setFilter({ kind: el.value }), 'render'),
+  'tx-kind': (el) => (setFilter({ kind: el.dataset.kind }), 'render'),
   'tx-special-off': () => (setFilter({ special: '' }), 'render'),
   'tx-reset': () => (setFilter({ q: '', month: '', cat: '', kind: '', special: '' }), 'render'),
   'tx-more': () => {

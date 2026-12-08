@@ -39,7 +39,7 @@ export function render() {
     <section class="card" id="rappel">
       <div class="card-head"><h2>Rappel hebdomadaire</h2>${s.reminder.added ? html`<span class="tag good">✓ ajouté</span>` : ''}</div>
       <p class="card-lead">Un événement récurrent dans ton calendrier, avec alerte, pour penser à importer tes transactions.</p>
-      <div class="selects two">
+      <div class="selects">
         <select data-change="rem-day" aria-label="Jour du rappel">
           ${DAYS.map((d, i) => html`<option value="${i}" ${i === s.reminder.day ? html`selected` : ''}>Chaque ${d}</option>`)}
         </select>

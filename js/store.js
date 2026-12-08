@@ -7,7 +7,7 @@ import { describe } from './core/merchant.js';
 import { categorize, ruleId } from './core/categorize.js';
 import { DEFAULT_CATEGORIES, UNSORTED } from './core/categories.js';
 import { detectRecurring } from './core/recurring.js';
-import { buildStats, balanceInfo, byRecency, forecast, reference } from './core/stats.js';
+import { buildStats, balanceInfo, byRecency, forecast, reference, placements } from './core/stats.js';
 import { buildInsights } from './core/insights.js';
 import { mergeImport, toStored, checkBackup, BACKUP_APP, BACKUP_FORMAT } from './core/merge.js';
 import { todayIso, monthOf } from './core/dates.js';
@@ -41,6 +41,7 @@ export const derived = {
   allSeries: [],
   series: [],
   balance: { current: null, date: '', series: [] },
+  placements: { total: 0, paid: 0, back: 0, count: 0, first: '', last: '', dests: [], steps: [] },
   unsorted: [],
   rev: 0,
 };
@@ -111,6 +112,7 @@ export function recompute() {
     .filter((s) => !(state.recFlags[s.id] || {}).ignore)
     .map((s) => ({ ...s, cancel: !!(state.recFlags[s.id] || {}).cancel }));
   derived.balance = balanceInfo(state.txs);
+  derived.placements = placements(state.txs, catOf);
 
   // Marchands à classer, les plus gros d'abord (une décision par marchand, pas par transaction).
   const groups = new Map();
@@ -131,6 +133,9 @@ export function recompute() {
 export const insightsFor = (ym) =>
   cached('ins:' + ym, () => buildInsights({ txs: state.txs, stats: derived.stats, series: derived.series, catOf, ym }));
 export const referenceFor = (ym) => cached('ref:' + ym, () => reference(derived.stats, ym, 6));
+/** Placements tels qu'ils étaient à la fin du mois `ym` (pour l'accueil, qui affiche un mois précis). */
+export const placementsAt = (ym) =>
+  cached('pl:' + ym, () => placements(state.txs.filter((t) => t.date <= ym + '-31'), catOf));
 export const forecastNow = () =>
   cached('fc:' + state.settings.goal, () => forecast(derived.stats, derived.series, catOf, state.settings.goal || 0));
 

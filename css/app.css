@@ -1,6 +1,6 @@
 /* Fourmi — feuille de style unique, pensée d'abord pour l'iPhone.
    Parti pris : interface monochrome ; la couleur est réservée aux données.
-   bleu = charges fixes · turquoise = essentiel · orange = envies · vert/rouge = bon/mauvais (toujours avec ▲▼ ou un mot). */
+   bleu = charges fixes · turquoise = essentiel · orange = envies · violet = placements · vert/rouge = bon/mauvais (toujours avec ▲▼ ou un mot). */
 
 :root {
   color-scheme: light;
@@ -16,6 +16,7 @@
   --fixe: #257de0;
   --essentiel: #00b894;
   --envies: #f47230;
+  --placements: #6a4ce2;
   --inconnu: #c4c4c4;
   --good: #0aac23;
   --good-text: #006c10;
@@ -48,6 +49,7 @@
     --fixe: #338ced;
     --essentiel: #00a888;
     --envies: #e76624;
+    --placements: #9887ef;
     --inconnu: #555555;
     --good-text: #53c556;
     --bad-text: #eb6263;
@@ -71,6 +73,7 @@
   --fixe: #338ced;
   --essentiel: #00a888;
   --envies: #e76624;
+  --placements: #9887ef;
   --inconnu: #555555;
   --good-text: #53c556;
   --bad-text: #eb6263;
@@ -350,11 +353,8 @@ select.on {
 }
 .selects {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr) minmax(0, 0.85fr);
-  gap: 8px;
-}
-.selects.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 .search {
   display: flex;
@@ -386,6 +386,18 @@ select.on {
 }
 .segmented.wrap {
   flex-wrap: wrap;
+}
+/* Largeur selon le libellé (onglets de longueurs inégales) ; défile si la place manque. */
+.segmented.fit {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segmented.fit::-webkit-scrollbar {
+  display: none;
+}
+.segmented.fit button {
+  flex: 1 0 auto;
+  padding: 6px 8px;
 }
 .segmented button {
   flex: 1;
@@ -572,6 +584,27 @@ select.on {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+button.tile {
+  width: 100%;
+  text-align: left;
+}
+button.tile .tile-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+button.tile .tile-label .ic {
+  flex: none;
+  color: var(--muted);
+}
+button.tile:active,
+button.banner:active {
+  opacity: 0.6;
+}
+.card[id] {
+  scroll-margin-top: calc(var(--safe-t) + 68px);
 }
 .tile-value {
   font-size: 21px;
@@ -826,6 +859,28 @@ button.row:active {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
+.nat-list.last {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.split-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+.split-head b {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 .nat {
   display: flex;
   align-items: center;
@@ -885,6 +940,9 @@ button.row:active {
 }
 .bg-inconnu {
   background: var(--inconnu);
+}
+.bg-placements {
+  background: var(--placements);
 }
 .bg-warn {
   background: var(--warn);
@@ -947,6 +1005,17 @@ button.row:active {
 }
 .chart .line-ref {
   stroke: var(--muted);
+}
+.chart .line-placed {
+  stroke: var(--placements);
+}
+.chart .area-placed {
+  fill: var(--placements);
+  opacity: 0.16;
+}
+.chart .end.end-placed,
+.chart .dot-placed {
+  fill: var(--placements);
 }
 .chart .area {
   fill: var(--ink);
@@ -1614,9 +1683,6 @@ body.dragging #drop-overlay {
   }
   .hero-value {
     font-size: 44px;
-  }
-  .selects {
-    grid-template-columns: 1fr 1fr;
   }
 }
 @media (min-width: 700px) {
