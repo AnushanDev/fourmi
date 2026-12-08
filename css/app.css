@@ -1,32 +1,46 @@
 /* Fourmi — feuille de style unique, pensée d'abord pour l'iPhone.
-   Parti pris : interface monochrome ; la couleur est réservée aux données.
-   bleu = charges fixes · turquoise = essentiel · orange = envies · violet = placements · vert/rouge = bon/mauvais (toujours avec ▲▼ ou un mot). */
+   Parti pris : fond uni très clair, encre bleu nuit, un seul accent d'interface (orange : bouton Importer, onglet actif,
+   titre du mois) ; le reste de la couleur est réservé aux données.
+   bleu = charges fixes · turquoise = essentiel · orange = envies · violet = placements · vert/rouge = bon/mauvais (toujours avec ▲▼ ou un mot).
+
+   Vert et rouge existent en trois forces, parce qu'un vert vif lisible en grand ne l'est pas en petit sur fond clair :
+     --good / --bad            marques de graphique et grands chiffres (au moins 3:1 sur le fond)
+     --good-text / --bad-text  petits textes (au moins 4,5:1 sur la page, les cartes et --surface-2)
+     --good-solid / --bad-solid  fonds pleins (pastille « ▲ épargne », bouton de suppression) avec leur texte --on-…
+   Tous les contrastes ont été calculés ; les couleurs de graphique sont validées sur --surface dans les deux modes. */
 
 :root {
   color-scheme: light;
-  --page: #f5f4f1;
+  --page: #f5f5f9;
   --surface: #ffffff;
-  --surface-2: #f1f0ec;
-  --ink: #191919;
-  --ink-2: #666666;
-  --ink-3: #8a8a8a;
-  --line: #e7e7e7;
-  --axis: #c2c2c2;
-  --muted: #b4b4b4;
+  --surface-2: #eeeef5;
+  --ink: #151a21;
+  --ink-2: #4f5162;
+  --ink-3: #66687b;
+  --line: #e9e9f1;
+  --axis: #c3c4d4;
+  --muted: #b0b2c6;
   --fixe: #257de0;
   --essentiel: #00b894;
   --envies: #f47230;
   --placements: #6a4ce2;
-  --inconnu: #c4c4c4;
-  --good: #0aac23;
-  --good-text: #006c10;
+  --inconnu: #c4c4cf;
+  --good: #1fa247;
+  --good-text: #007b31;
+  --good-solid: #34c759;
+  --on-good-solid: #151a21;
   --warn: #fbb315;
-  --bad: #dc3c3d;
-  --bad-text: #c1292a;
-  --accent: #191919;
+  --bad: #d70015;
+  --bad-text: #d70015;
+  --bad-solid: #d70015;
+  --on-bad-solid: #ffffff;
+  --accent: #151a21;
   --on-accent: #ffffff;
-  --bar: rgba(245, 244, 241, 0.88);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+  --brand: #fa5b35;
+  --on-brand: #ffffff;
+  --bar: rgba(245, 245, 249, 0.88);
+  --tabbar: rgba(255, 255, 255, 0.92);
+  --shadow: 0 2px 30px rgba(21, 26, 33, 0.08);
   --r: 20px;
   --pad: 16px;
   --tab-h: 58px;
@@ -37,49 +51,65 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --page: #0b0b0b;
-    --surface: #191919;
-    --surface-2: #262626;
-    --ink: #efefef;
-    --ink-2: #9c9c9c;
-    --ink-3: #7c7c7c;
-    --line: #303030;
-    --axis: #474747;
-    --muted: #5e5e5e;
+    --page: #0f0f14;
+    --surface: #1b1b23;
+    --surface-2: #282833;
+    --ink: #f3f3f8;
+    --ink-2: #b1b2c4;
+    --ink-3: #8d8ea3;
+    --line: #2c2c38;
+    --axis: #45465a;
+    --muted: #5c5d72;
     --fixe: #338ced;
     --essentiel: #00a888;
     --envies: #e76624;
     --placements: #9887ef;
-    --inconnu: #555555;
-    --good-text: #53c556;
-    --bad-text: #eb6263;
-    --accent: #efefef;
-    --on-accent: #111111;
-    --bar: rgba(11, 11, 11, 0.86);
+    --inconnu: #55566a;
+    --good: #30d158;
+    --good-text: #30d158;
+    --good-solid: #30d158;
+    --bad: #ff4d67;
+    --bad-text: #ff4d67;
+    --bad-solid: #ff4d67;
+    --on-bad-solid: #151a21;
+    --accent: #f3f3f8;
+    --on-accent: #151a21;
+    --brand: #ff6b47;
+    --on-brand: #151a21;
+    --bar: rgba(15, 15, 20, 0.86);
+    --tabbar: rgba(27, 27, 35, 0.92);
     --shadow: none;
   }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --page: #0b0b0b;
-  --surface: #191919;
-  --surface-2: #262626;
-  --ink: #efefef;
-  --ink-2: #9c9c9c;
-  --ink-3: #7c7c7c;
-  --line: #303030;
-  --axis: #474747;
-  --muted: #5e5e5e;
+  --page: #0f0f14;
+  --surface: #1b1b23;
+  --surface-2: #282833;
+  --ink: #f3f3f8;
+  --ink-2: #b1b2c4;
+  --ink-3: #8d8ea3;
+  --line: #2c2c38;
+  --axis: #45465a;
+  --muted: #5c5d72;
   --fixe: #338ced;
   --essentiel: #00a888;
   --envies: #e76624;
   --placements: #9887ef;
-  --inconnu: #555555;
-  --good-text: #53c556;
-  --bad-text: #eb6263;
-  --accent: #efefef;
-  --on-accent: #111111;
-  --bar: rgba(11, 11, 11, 0.86);
+  --inconnu: #55566a;
+  --good: #30d158;
+  --good-text: #30d158;
+  --good-solid: #30d158;
+  --bad: #ff4d67;
+  --bad-text: #ff4d67;
+  --bad-solid: #ff4d67;
+  --on-bad-solid: #151a21;
+  --accent: #f3f3f8;
+  --on-accent: #151a21;
+  --brand: #ff6b47;
+  --on-brand: #151a21;
+  --bar: rgba(15, 15, 20, 0.86);
+  --tabbar: rgba(27, 27, 35, 0.92);
   --shadow: none;
 }
 
@@ -210,7 +240,7 @@ body.ready #app {
   display: flex;
   justify-content: center;
   padding: 0 6px var(--safe-b);
-  background: var(--bar);
+  background: var(--tabbar);
   -webkit-backdrop-filter: saturate(180%) blur(18px);
   backdrop-filter: saturate(180%) blur(18px);
   border-top: 1px solid var(--line);
@@ -232,6 +262,9 @@ body.ready #app {
   color: var(--ink);
   font-weight: 650;
 }
+.tab.on .ic {
+  color: var(--brand);
+}
 .tab-import {
   color: var(--ink);
   font-weight: 650;
@@ -245,10 +278,9 @@ body.ready #app {
   height: 50px;
   margin-top: -22px;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
-  border: 3px solid var(--page);
+  background: var(--brand);
+  color: var(--on-brand);
+  box-shadow: 0 6px 18px rgba(21, 26, 33, 0.22);
 }
 .tab-import:active .fab {
   transform: scale(0.94);
@@ -289,8 +321,8 @@ body.ready #app {
   color: var(--on-accent);
 }
 .btn.danger {
-  background: var(--bad);
-  color: #fff;
+  background: var(--bad-solid);
+  color: var(--on-bad-solid);
 }
 .btn.ghost {
   background: none;
@@ -505,10 +537,10 @@ select.on {
   color: var(--ink-2);
 }
 .hero-value.good {
-  color: var(--good-text);
+  color: var(--good);
 }
 .hero-value.bad {
-  color: var(--bad-text);
+  color: var(--bad);
 }
 .hero-sub {
   display: flex;
@@ -535,10 +567,12 @@ select.on {
   white-space: nowrap;
 }
 .tag.good {
-  color: var(--good-text);
+  background: var(--good-solid);
+  color: var(--on-good-solid);
 }
 .tag.bad {
-  color: var(--bad-text);
+  background: var(--bad-solid);
+  color: var(--on-bad-solid);
 }
 .good {
   color: var(--good-text);
@@ -1667,7 +1701,7 @@ body.dragging #drop-overlay {
   white-space: nowrap;
   /* Souligné comme les autres liens de l'app : le titre ouvre le calendrier des mois (sans prendre de largeur). */
   text-decoration: underline;
-  text-decoration-color: var(--axis);
+  text-decoration-color: var(--brand);
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }

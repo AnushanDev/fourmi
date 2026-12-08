@@ -34,7 +34,7 @@ On importe chaque semaine l'export CSV de l'e-banking UBS ; l'app répond en un 
 | Local, sans serveur | Les données sont dans IndexedDB, sur l'appareil. L'hébergement ne sert que les fichiers de l'app. Une politique CSP (`connect-src 'self'`) interdit techniquement toute connexion vers l'extérieur. |
 | Léger et rapide | Environ 245 Ko de code (environ 80 Ko une fois compressé par l'hébergeur), aucun framework à télécharger. Un service worker sert l'app depuis le cache : lancement instantané, y compris hors ligne. |
 | Simple à maintenir | Aucun `npm install`, aucune dépendance qui vieillit, aucun build à réparer dans trois ans. Le dépôt *est* le site. Mettre à jour = `git push`. |
-| Agréable sur mobile | Installable sur l'écran d'accueil, plein écran, mode sombre automatique, zones tactiles larges, feuilles modales, balayage entre les mois. |
+| Agréable sur mobile | Installable sur l'écran d'accueil, plein écran, mode sombre automatique, zones tactiles larges, feuilles modales, balayage entre les mois. Couleurs claires et vives : fond uni très clair, encre bleu nuit, un accent orange, vert et rouge francs pour l'épargne et le déficit ; tous les contrastes sont calculés (voir l'en-tête de `css/app.css`). |
 
 Pourquoi pas React, Svelte ou une app native ? Pour un seul utilisateur et quelques milliers de transactions, tout tient en mémoire et se recalcule en quelques millisecondes ; un framework n'apporterait que du poids et de la maintenance. Une app native exigerait un compte développeur Apple et Xcode.
 
