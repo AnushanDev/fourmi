@@ -76,7 +76,7 @@ tests/                tests automatiques
 
 Dans l'e-banking UBS : compte → Transactions → Exporter → CSV, puis bouton **Importer** dans l'app. Les périodes peuvent se chevaucher : chaque transaction porte un numéro unique UBS, les doublons sont ignorés et tes catégories ne sont jamais écrasées.
 
-Seul le format UBS en français est reconnu (colonnes « Date de transaction », « Débit », « Crédit », « Description1 »…).
+Seul le format UBS en français est reconnu (colonnes « Date de transaction », « Débit », « Crédit », « Description1 »…). Le fichier s'importe tel qu'il sort de l'e-banking (dates `AAAA-MM-JJ`) ; un fichier réenregistré par un tableur (dates `JJ.MM.AA`) est lu aussi. Si des écritures ont une date illisible, l'import le dit au lieu de les passer sous silence.
 
 ### Rappel hebdomadaire
 

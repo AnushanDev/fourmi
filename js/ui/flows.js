@@ -97,6 +97,7 @@ function importResult(s) {
         ${s.known && !nothing ? html`<li>${icon('check', 18)}<span>${plural(s.known, 'doublon ignoré', 'doublons ignorés')} (déjà importés)</span></li>` : ''}
         ${s.check === 'ok' ? html`<li>${icon('check', 18)}<span>Fichier cohérent : solde initial + mouvements = solde final</span></li>` : ''}
         ${s.check === 'ecart' ? html`<li class="warn">${icon('alert', 18)}<span>Les soldes du fichier ne tombent pas juste : vérifie que l’export est complet.</span></li>` : ''}
+        ${s.unreadable ? html`<li class="warn">${icon('alert', 18)}<span>${plural(s.unreadable, 'écriture non importée', 'écritures non importées')} : date illisible. Réexporte le fichier depuis l’e-banking.</span></li>` : ''}
         ${s.skipped ? html`<li>${icon('info', 18)}<span>${plural(s.skipped, 'ligne ignorée', 'lignes ignorées')} (sous-détails sans montant)</span></li>` : ''}
         ${typeof s.balance === 'number' ? html`<li>${icon('check', 18)}<span>Solde du compte : ${money(s.balance, { dec: 2, unit: true })}</span></li>` : ''}
       </ul>

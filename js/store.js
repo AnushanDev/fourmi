@@ -176,11 +176,17 @@ const save = (key) => db.kvSet(key, state[key]);
 
 /**
  * Importe le texte d'un export UBS. Les doublons sont ignorés.
- * @returns résumé : { added, known, from, to, newFrom, newTo, check, skipped, toSort, balance }
+ * @returns résumé : { added, known, from, to, newFrom, newTo, check, skipped, unreadable, toSort, balance }
  */
 export async function importCsv(text, fileName = '') {
   const parsed = parseUbsCsv(text);
-  if (!parsed.txs.length) throw new Error('Le fichier ne contient aucune transaction.');
+  if (!parsed.txs.length) {
+    throw new Error(
+      parsed.unreadable
+        ? `Aucune des ${parsed.unreadable} écritures de ce fichier n’a pu être lue : ses dates sont dans un format que l’app ne connaît pas. Importe le fichier tel qu’il sort de l’e-banking, sans l’ouvrir ni le réenregistrer ailleurs.`
+        : 'Ce fichier ne contient aucune transaction : la période exportée est vide.'
+    );
+  }
   const imp = Date.now();
   const existing = new Map(state.txs.map((t) => [t.id, t]));
   const res = mergeImport(existing, parsed.txs, imp);
@@ -212,6 +218,7 @@ export async function importCsv(text, fileName = '') {
     newTo: res.newTo,
     check: parsed.check,
     skipped: parsed.skipped,
+    unreadable: parsed.unreadable,
     toSort: state.txs.filter((t) => addedIds.has(t.id) && t.c === UNSORTED).length,
     balance: derived.balance.current,
   };

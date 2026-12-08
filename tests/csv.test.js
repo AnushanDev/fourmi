@@ -17,11 +17,42 @@ test('parseAmount comprend les écritures suisses et françaises', () => {
   assert.equal(parseAmount('abc'), null);
 });
 
-test('parseDate accepte années sur 2 ou 4 chiffres et rejette le reste', () => {
-  assert.equal(parseDate('05.12.26'), '2026-12-05');
+test('parseDate lit le format d’origine UBS et celui d’un tableur, et refuse les dates ambiguës', () => {
+  assert.equal(parseDate('2026-12-05'), '2026-12-05', 'export tel qu’il sort de l’e-banking');
+  assert.equal(parseDate(' 2025-01-02 '), '2025-01-02');
+  assert.equal(parseDate('2026-12-05 14:03:11'), '2026-12-05');
+  assert.equal(parseDate('05.12.26'), '2026-12-05', 'fichier réenregistré par un tableur');
   assert.equal(parseDate('5.1.2026'), '2026-01-05');
-  assert.equal(parseDate('2026-12-05'), '');
+  assert.equal(parseDate('2026-13-05'), '');
+  assert.equal(parseDate('2026-12-32'), '');
   assert.equal(parseDate('32.13.26'), '');
+  assert.equal(parseDate('03/04/2026'), '', 'jour ou mois d’abord ? on ne devine pas');
+  assert.equal(parseDate(''), '');
+});
+
+test('l’export d’origine UBS (dates AAAA-MM-JJ, sans BOM, point-virgule final) donne les mêmes transactions', () => {
+  const rows = [
+    card('2025-12-30', -12.5, 'Boulangerie Exemple'),
+    twint('2025-12-31', -40, 'MAGASIN TEST'),
+    { date: '2026-01-03', amount: 2500, d1: 'EMPLOYEUR SA;Rue 1; 1200 Genève; CH', d2: 'Entrée salaire' },
+  ];
+  const native = parseUbsCsv(makeCsv(rows, { native: true }));
+  const resaved = parseUbsCsv(makeCsv(rows));
+  assert.equal(native.txs.length, 3);
+  assert.equal(native.unreadable, 0);
+  assert.equal(native.check, 'ok');
+  assert.equal(native.meta.from, '2025-12-30');
+  assert.equal(native.meta.to, '2026-01-03');
+  assert.deepEqual(native.txs.map((t) => t.date), ['2026-01-03', '2025-12-31', '2025-12-30']);
+  assert.deepEqual(native.txs, resaved.txs, 'identiques d’un format à l’autre, identifiants compris');
+});
+
+test('des dates illisibles ne passent pas pour des sous-lignes : elles sont comptées à part', () => {
+  const csv = makeCsv([card('2026-03-01', -10, 'A'), card('2026-03-02', -20, 'B')]).replace(/(^|;)(\d\d)\.(\d\d)\.(\d\d)(?=;)/gm, '$1$3/$2/20$4');
+  const res = parseUbsCsv(csv);
+  assert.equal(res.txs.length, 0);
+  assert.equal(res.unreadable, 2);
+  assert.equal(res.skipped, 0);
 });
 
 test('un export complet est lu : méta, ordre, montants signés, contrôle des soldes', () => {
@@ -61,6 +92,7 @@ test('les sous-lignes sans débit ni crédit sont ignorées et comptées', () =>
   const res = parseUbsCsv(csv);
   assert.equal(res.txs.length, 1);
   assert.equal(res.skipped, 1);
+  assert.equal(res.unreadable, 0);
 });
 
 test('sans numéro de transaction, un identifiant stable est calculé ; les doublons internes sont distingués', () => {

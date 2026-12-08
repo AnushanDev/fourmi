@@ -62,13 +62,29 @@ const COLUMNS = {
   d3: ['description3', 'description 3'],
 };
 
-/** « 05.12.26 » ou « 05.12.2026 » → « 2026-12-05 ». Renvoie '' si illisible. */
+/**
+ * Date d'une écriture → « 2026-12-05 ». Renvoie '' si illisible.
+ *   « 2026-12-05 »               : export tel qu'il sort de l'e-banking UBS
+ *   « 05.12.26 », « 05.12.2026 » : le même fichier réenregistré par un tableur réglé en suisse
+ * Les dates à barres obliques sont refusées : « 03/04/2026 » ne dit pas si le jour ou le mois vient d'abord.
+ */
 export function parseDate(s) {
-  const m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})\s*$/.exec(s || '');
-  if (!m) return '';
-  const d = +m[1];
-  const mo = +m[2];
-  const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+  const text = String(s || '').trim();
+  let y;
+  let mo;
+  let d;
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(text);
+  if (iso) {
+    y = +iso[1];
+    mo = +iso[2];
+    d = +iso[3];
+  } else {
+    const m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(text);
+    if (!m) return '';
+    d = +m[1];
+    mo = +m[2];
+    y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+  }
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
@@ -89,7 +105,8 @@ export class CsvFormatError extends Error {}
 
 /**
  * Transforme le texte d'un export UBS en transactions brutes.
- * @returns {{meta: object, txs: object[], skipped: number, check: 'ok'|'ecart'|'inconnu'}}
+ * `skipped` : sous-lignes sans montant (normal). `unreadable` : écritures avec un montant mais une date illisible (anormal).
+ * @returns {{meta: object, txs: object[], skipped: number, unreadable: number, check: 'ok'|'ecart'|'inconnu'}}
  */
 export function parseUbsCsv(text) {
   const clean = String(text).replace(/^﻿/, '');
@@ -134,6 +151,7 @@ export function parseUbsCsv(text) {
   const seen = new Map();
   const txs = [];
   let skipped = 0;
+  let unreadable = 0;
 
   for (let r = 1; r < rows.length; r++) {
     const row = rows[r];
@@ -142,8 +160,13 @@ export function parseUbsCsv(text) {
     const debit = parseAmount(cell(row, 'debit'));
     const credit = parseAmount(cell(row, 'credit'));
     // Les sous-lignes d'ordres groupés n'ont ni débit ni crédit : le total est sur la ligne parente.
-    if (!date || (debit === null && credit === null)) {
+    if (debit === null && credit === null) {
       skipped++;
+      continue;
+    }
+    // Une écriture réelle dont la date n'est pas comprise : on ne l'invente pas, on la signale.
+    if (!date) {
+      unreadable++;
       continue;
     }
     const amount = round2(credit !== null && credit !== 0 ? Math.abs(credit) : -Math.abs(debit ?? 0));
@@ -180,5 +203,5 @@ export function parseUbsCsv(text) {
     const total = txs.reduce((t, x) => t + x.amount, 0);
     check = Math.abs(meta.opening + total - meta.closing) < 0.01 ? 'ok' : 'ecart';
   }
-  return { meta, txs, skipped, check };
+  return { meta, txs, skipped, unreadable, check };
 }

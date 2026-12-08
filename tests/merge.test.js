@@ -32,6 +32,18 @@ test('import hebdomadaire qui chevauche le précédent : aucun doublon, catégor
   assert.equal(again.known, 3);
 });
 
+test('les mêmes écritures importées sous les deux formats de date ne font pas de doublons', () => {
+  const resaved = mergeImport(new Map(), parseUbsCsv(makeCsv(week1)).txs, 100);
+  const db = new Map(resaved.added.map((t) => [t.id, t]));
+  const native = mergeImport(db, parseUbsCsv(makeCsv(week1, { native: true })).txs, 200);
+  assert.equal(native.added.length, 0);
+  assert.equal(native.known, 3);
+
+  const older = [card('2025-12-30', -15, 'Z'), card('2025-12-31', -25, 'Y')].map((r, i) => ({ ...r, id: 'OLD-' + i }));
+  const history = mergeImport(db, parseUbsCsv(makeCsv(older, { native: true })).txs, 300);
+  assert.deepEqual(history.added.map((t) => t.date), ['2025-12-31', '2025-12-30'], 'un historique plus ancien s’ajoute normalement');
+});
+
 test('toStored ne garde que les champs persistés', () => {
   const t = { id: 'X', date: '2026-01-01', amount: -1, d1: 'A', d2: '', d3: 'B', x: { key: 'A' }, c: 'courses', src: 'auto', tag: null, _h: 'a', cat: 'loisirs', balance: 0, pos: 0 };
   const s = toStored(t);
