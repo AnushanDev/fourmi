@@ -5,11 +5,11 @@ import { icon } from './icons.js';
 import { chart, paceChart, segBar, meter, legend } from './charts.js';
 import { ui, go } from './nav.js';
 import { pickFile, triExpress, infoSheet } from './flows.js';
-import { openSheet, closeSheet } from './sheet.js';
+import { openSheet, closeSheet, refreshSheet } from './sheet.js';
 import { state, derived, catOf, referenceFor, forecastNow, insightsFor, placementsAt, currentMonth, daysSinceImport, updateSettings } from '../store.js';
 import { cumulative, categoryRows } from '../core/stats.js';
 import { NATURES } from '../core/categories.js';
-import { monthLabel, monthName, dayOf, daysInMonth, dateShort, dateFull, dateNum, addMonths } from '../core/dates.js';
+import { monthLabel, monthName, monthShort, dayOf, daysInMonth, dateShort, dateFull, dateNum, addMonths } from '../core/dates.js';
 import { num, pct, plural } from '../core/fmt.js';
 import { sum } from '../core/text.js';
 
@@ -366,9 +366,82 @@ export function top() {
   const ym = selectedMonth();
   return html`<div class="month-nav">
     <button class="icon-btn" data-act="month-prev" aria-label="Mois précédent" ${ym <= months[0] ? html`disabled` : ''}>${icon('left')}</button>
-    <button class="month-label" data-act="month-now" aria-label="Revenir au mois en cours">${monthLabel(ym)}</button>
+    <button class="month-label" data-act="month-pick" aria-haspopup="dialog" aria-label="${monthLabel(ym)} : choisir un autre mois">${monthLabel(ym)}</button>
     <button class="icon-btn" data-act="month-next" aria-label="Mois suivant" ${ym >= months[months.length - 1] ? html`disabled` : ''}>${icon('right')}</button>
   </div>`;
+}
+
+/**
+ * Calendrier des mois : une année à la fois, une pastille par mois (verte = épargne, rouge = déficit),
+ * le montant en dessous pour ne pas dépendre de la seule couleur. Les flèches changent d'année.
+ */
+function monthSheet() {
+  const { stats } = derived;
+  const firstYear = +stats.months[0].slice(0, 4);
+  const lastYear = +stats.months[stats.months.length - 1].slice(0, 4);
+  const now = currentMonth();
+  let year = +selectedMonth().slice(0, 4);
+  const pick = (ym) => {
+    ui.month = ym === now ? '' : ym;
+    ui.showAllCats = false;
+    closeSheet(true);
+    return 'render';
+  };
+  openSheet({
+    title: 'Choisir un mois',
+    body: () => {
+      const chosen = selectedMonth();
+      const cells = Array.from({ length: 12 }, (_, i) => {
+        const ym = `${year}-${String(i + 1).padStart(2, '0')}`;
+        const M = stats.byMonth.get(ym);
+        // en cours : le mois n'est pas fini, son résultat ne dit encore rien ; vide : aucune écriture
+        const state = !M ? 'none' : ym === now && M.partial ? 'live' : !M.txs.length ? 'empty' : M.net >= 0 ? 'good' : 'bad';
+        return { ym, M, state };
+      });
+      const closed = cells.filter((c) => c.state === 'good' || c.state === 'bad');
+      const up = closed.filter((c) => c.state === 'good').length;
+      const total = sum(closed, (c) => c.M.net);
+      const spoken = { good: 'épargne de', bad: 'déficit de' };
+      return html`<div class="year-nav">
+          <button class="icon-btn" data-act="year-prev" aria-label="Année précédente" ${year <= firstYear ? html`disabled` : ''}>${icon('left')}</button>
+          <b class="year" aria-live="polite">${year}</b>
+          <button class="icon-btn" data-act="year-next" aria-label="Année suivante" ${year >= lastYear ? html`disabled` : ''}>${icon('right')}</button>
+        </div>
+        <p class="year-sum">
+          ${closed.length
+            ? html`<b class="${total >= 0 ? 'good' : 'bad'}">${money(total, { sign: true, unit: true })}</b> sur ${plural(closed.length, 'mois', 'mois')} · ${up} en positif, ${closed.length - up} en déficit`
+            : 'Aucun mois terminé cette année.'}
+        </p>
+        <div class="month-grid">
+          ${cells.map(({ ym, M, state }) => {
+            const label = `${monthLabel(ym)}${spoken[state] ? ` : ${spoken[state]} ${Math.abs(Math.round(M.net))} francs` : state === 'live' ? ' : mois en cours' : state === 'none' ? ' : pas de données' : ''}`;
+            return html`<button class="mcell ${ym === chosen ? 'on' : ''}" data-act="pick-month" data-ym="${ym}" aria-label="${label}" ${ym === chosen ? html`aria-current="true"` : ''} ${state === 'none' ? html`disabled` : ''}>
+              <span class="mname">${monthShort(ym)}</span>
+              <i class="pastille ${state}"></i>
+              <span class="mnet ${state}">${state === 'good' || state === 'bad' ? money(M.net, { sign: true }) : state === 'live' ? 'en cours' : state === 'empty' ? '0' : '–'}</span>
+            </button>`;
+          })}
+        </div>
+        <div class="legend month-legend">
+          <span><i class="pastille good"></i>épargne</span>
+          <span><i class="pastille bad"></i>déficit</span>
+          <span><i class="pastille live"></i>en cours</span>
+        </div>
+        ${chosen !== now ? html`<button class="link" data-act="pick-now">Revenir au mois en cours</button>` : ''}`;
+    },
+    actions: {
+      'year-prev': () => {
+        if (year > firstYear) year--;
+        refreshSheet();
+      },
+      'year-next': () => {
+        if (year < lastYear) year++;
+        refreshSheet();
+      },
+      'pick-month': (el) => pick(el.dataset.ym),
+      'pick-now': () => pick(now),
+    },
+  });
 }
 
 function goalSheet() {
@@ -404,7 +477,7 @@ export const actions = {
   'dismiss-install': () => updateSettings({ installHintDismissed: true }),
   'month-prev': () => (shift(-1), 'render'),
   'month-next': () => (shift(1), 'render'),
-  'month-now': () => ((ui.month = ''), (ui.showAllCats = false), 'render'),
+  'month-pick': monthSheet,
   'toggle-cats': () => ((ui.showAllCats = !ui.showAllCats), 'render'),
   'open-cat': (el) => go('transactions', { cat: el.dataset.cat, month: selectedMonth() }),
   'open-kind': (el) => go('transactions', { month: selectedMonth(), kind: el.dataset.kind }),

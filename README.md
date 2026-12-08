@@ -8,7 +8,7 @@ On importe chaque semaine l'export CSV de l'e-banking UBS ; l'app répond en un 
 
 | Écran | Contenu |
 |---|---|
-| **Accueil** | Épargne du mois (projetée tant que le mois n'est pas fini), revenus, dépenses, solde du compte (chaque tuile ouvre son détail), « reste à dépenser » par jour, rythme de dépense comparé au mois habituel, répartition charges fixes / essentiel / envies, échéances à venir, placements et patrimoine estimé, constats du coach |
+| **Accueil** | Épargne du mois (projetée tant que le mois n'est pas fini), revenus, dépenses, solde du compte (chaque tuile ouvre son détail), calendrier des mois ouvert par le titre (pastille verte = mois en épargne, rouge = mois en déficit, flèches pour changer d'année), « reste à dépenser » par jour, rythme de dépense comparé au mois habituel, répartition charges fixes / essentiel / envies, échéances à venir, placements et patrimoine estimé, constats du coach |
 | **Transactions** | Recherche, filtres par mois / catégorie / type (dépenses, revenus, placements), détail complet de chaque écriture, changement de catégorie en deux touchers |
 | **Importer** | Bouton central toujours visible, ou glisser-déposer du fichier n'importe où sur la page |
 | **Récurrents** | Abonnements, factures, loyer, salaire détectés automatiquement : montant, rythme, prochaine échéance, coût annuel, hausses de prix, marquage « à résilier » |

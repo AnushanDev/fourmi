@@ -1665,6 +1665,120 @@ body.dragging #drop-overlay {
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  /* Souligné comme les autres liens de l'app : le titre ouvre le calendrier des mois (sans prendre de largeur). */
+  text-decoration: underline;
+  text-decoration-color: var(--axis);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.month-label:active {
+  opacity: 0.6;
+}
+
+/* ── Calendrier des mois (feuille ouverte par le titre) ── */
+.year-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.year-nav .year {
+  min-width: 84px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.year-sum {
+  margin: 2px 0 14px;
+  font-size: 14px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.year-sum b {
+  font-weight: 650;
+}
+.year-sum .good {
+  color: var(--good-text);
+}
+.year-sum .bad {
+  color: var(--bad-text);
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mcell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 4px 10px;
+  border-radius: 16px;
+  border: 1.5px solid transparent;
+  background: var(--surface-2);
+}
+.mcell.on {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+.mcell:active {
+  opacity: 0.6;
+}
+.mcell:disabled {
+  background: none;
+  cursor: default;
+}
+.mcell:disabled .mname,
+.mcell:disabled .mnet {
+  color: var(--muted);
+}
+.mname {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mnet {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mnet.good {
+  color: var(--good-text);
+}
+.mnet.bad {
+  color: var(--bad-text);
+}
+/* Pastille : pleine verte = épargne, pleine rouge = déficit, anneau = mois en cours ou sans écriture. */
+.pastille {
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+}
+.pastille.good {
+  border-color: var(--good);
+  background: var(--good);
+}
+.pastille.bad {
+  border-color: var(--bad);
+  background: var(--bad);
+}
+.pastille.none {
+  border-color: transparent;
+}
+.month-legend {
+  justify-content: center;
+  margin: 14px 0 0;
+}
+.month-legend .pastille {
+  width: 10px;
+  height: 10px;
 }
 
 /* ── Mode discret : les montants deviennent illisibles ── */
@@ -1677,7 +1791,16 @@ body.dragging #drop-overlay {
   opacity: 0;
 }
 
+/* Petits iPhone (375 px) : « Septembre 2026 » doit tenir entre les flèches sans mordre sur les boutons de droite. */
+@media (max-width: 389px) {
+  .month-label {
+    font-size: 20px;
+  }
+}
 @media (max-width: 359px) {
+  .month-label {
+    font-size: 18px;
+  }
   .tile-value {
     font-size: 18px;
   }
